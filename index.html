@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>極光霓虹井字棋 | Neon Tic-Tac-Toe</title>
+    <meta name="description" content="一款具有極致霓虹發光效果、流暢動畫、多種 AI 難度、Web Audio 音效與 Canvas 煙火特效的現代化井字遊戲。">
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <!-- Background grid & glow -->
+    <div class="bg-effects">
+        <div class="glow-orb glow-orb-1"></div>
+        <div class="glow-orb glow-orb-2"></div>
+        <div class="grid-overlay"></div>
+    </div>
+
+    <!-- Canvas for winner particle confetti -->
+    <canvas id="confetti-canvas"></canvas>
+
+    <div class="app-container">
+        <!-- HEADER -->
+        <header class="game-header">
+            <h1 class="logo-text">NEON <span class="accent-text">GRID</span></h1>
+            <button id="global-mute-btn" class="icon-btn" aria-label="Toggle Sound">
+                <svg class="icon-sound-on" viewBox="0 0 24 24" width="24" height="24">
+                    <path fill="currentColor" d="M14,3.23V5.29C16.89,6.15 19,8.83 19,12C19,15.17 16.89,17.85 14,18.71V20.77C18.03,19.86 21,16.28 21,12C21,7.72 18.03,4.14 14,3.23M16.5,12C16.5,10.23 15.5,8.71 14,7.97V16C15.5,15.29 16.5,13.77 16.5,12M3,9V15H7L12,20V4L7,9H3Z" />
+                </svg>
+                <svg class="icon-sound-off hide" viewBox="0 0 24 24" width="24" height="24">
+                    <path fill="currentColor" d="M12,4L7,9H3V15H7L12,20V4M16.5,12C16.5,10.23 15.5,8.71 14,7.97V10.18L16.45,12.63C16.48,12.42 16.5,12.21 16.5,12M19,12C19,12.9 18.82,13.75 18.47,14.53L19.97,16.03C20.62,14.83 21,13.46 21,12C21,7.72 18.03,4.14 14,3.23V5.29C16.89,6.15 19,8.83 19,12M4.27,3L3,4.27L7.73,9H3V15H7L12,20V13.27L16.25,17.53C15.58,18.04 14.83,18.43 14,18.7V20.76C15.38,20.44 16.63,19.79 17.68,18.95L20.73,22L22,20.73L4.27,3Z" />
+                </svg>
+            </button>
+        </header>
+
+        <!-- MAIN MENU SCREEN -->
+        <main id="menu-screen" class="screen active">
+            <div class="menu-card glass-panel">
+                <div class="menu-decor">
+                    <div class="deco-symbol x-deco">✕</div>
+                    <div class="deco-symbol o-deco">◯</div>
+                </div>
+                
+                <h2 class="menu-title">選擇遊戲模式</h2>
+                
+                <div class="mode-options">
+                    <button class="menu-btn mode-btn active" data-mode="pvp">
+                        <span class="btn-icon">👥</span>
+                        <span class="btn-text">雙人對戰 (Local PvP)</span>
+                    </button>
+                    
+                    <button class="menu-btn mode-btn" data-mode="ai">
+                        <span class="btn-icon">🤖</span>
+                        <span class="btn-text">人機對戰 (vs AI)</span>
+                    </button>
+                </div>
+
+                <!-- AI SETTINGS PANEL (Shown only when vs AI is active) -->
+                <div id="ai-settings" class="settings-panel collapsable">
+                    <h3 class="settings-subtitle">AI 難度設定</h3>
+                    <div class="difficulty-options">
+                        <button class="pill-btn active" data-diff="easy">簡單</button>
+                        <button class="pill-btn" data-diff="medium">中等</button>
+                        <button class="pill-btn" data-diff="impossible">極限 (不可戰勝)</button>
+                    </div>
+
+                    <h3 class="settings-subtitle">選擇您的符號</h3>
+                    <div class="symbol-options">
+                        <button class="symbol-btn x-select active" data-symbol="X">
+                            <svg viewBox="0 0 100 100" width="40" height="40">
+                                <line x1="20" y1="20" x2="80" y2="80" stroke="currentColor" stroke-width="12" stroke-linecap="round" />
+                                <line x1="80" y1="20" x2="20" y2="80" stroke="currentColor" stroke-width="12" stroke-linecap="round" />
+                            </svg>
+                            <span>玩家先攻 (X)</span>
+                        </button>
+                        <button class="symbol-btn o-select" data-symbol="O">
+                            <svg viewBox="0 0 100 100" width="40" height="40">
+                                <circle cx="50" cy="50" r="30" stroke="currentColor" stroke-width="12" stroke-linecap="round" fill="none" />
+                            </svg>
+                            <span>電腦先攻 (O)</span>
+                        </button>
+                    </div>
+                </div>
+
+                <button id="start-game-btn" class="primary-btn glow-btn-cyan">
+                    <span>開始遊戲</span>
+                    <svg viewBox="0 0 24 24" width="20" height="20">
+                        <path fill="currentColor" d="M8,5.14V19.14L19,12.14L8,5.14Z" />
+                    </svg>
+                </button>
+            </div>
+        </main>
+
+        <!-- GAMEPLAY SCREEN -->
+        <main id="game-screen" class="screen">
+            <!-- Game Info & Status -->
+            <div class="game-status-bar">
+                <button id="back-to-menu-btn" class="text-btn">
+                    <svg viewBox="0 0 24 24" width="18" height="18">
+                        <path fill="currentColor" d="M20,11H7.83L13.41,5.41L12,4L4,12L12,20L13.41,18.59L7.83,13H20V11Z" />
+                    </svg>
+                    <span>返回選單</span>
+                </button>
+                <div id="turn-indicator" class="turn-indicator neon-shadow-cyan">
+                    <span class="turn-label">輪到</span>
+                    <span id="turn-player" class="turn-val player-x-color">X</span>
+                </div>
+                <div id="mode-badge" class="mode-badge">PvP 模式</div>
+            </div>
+
+            <!-- The Grid Board -->
+            <div class="board-container">
+                <div id="game-board" class="board">
+                    <!-- 9 Board Cells -->
+                    <button class="cell" data-index="0" aria-label="Cell 1"></button>
+                    <button class="cell" data-index="1" aria-label="Cell 2"></button>
+                    <button class="cell" data-index="2" aria-label="Cell 3"></button>
+                    <button class="cell" data-index="3" aria-label="Cell 4"></button>
+                    <button class="cell" data-index="4" aria-label="Cell 5"></button>
+                    <button class="cell" data-index="5" aria-label="Cell 6"></button>
+                    <button class="cell" data-index="6" aria-label="Cell 7"></button>
+                    <button class="cell" data-index="7" aria-label="Cell 8"></button>
+                    <button class="cell" data-index="8" aria-label="Cell 9"></button>
+                </div>
+            </div>
+
+            <!-- Scoreboard -->
+            <div class="scoreboard glass-panel">
+                <div class="score-card player-x-score">
+                    <div class="score-label">X 獲勝</div>
+                    <div id="score-x" class="score-val">0</div>
+                </div>
+                <div class="score-card tie-score">
+                    <div class="score-label">平手</div>
+                    <div id="score-ties" class="score-val">0</div>
+                </div>
+                <div class="score-card player-o-score">
+                    <div class="score-label">O 獲勝</div>
+                    <div id="score-o" class="score-val">0</div>
+                </div>
+            </div>
+
+            <!-- Match Control Buttons -->
+            <div class="game-controls">
+                <button id="reset-board-btn" class="secondary-btn">
+                    <svg viewBox="0 0 24 24" width="18" height="18">
+                        <path fill="currentColor" d="M17.65,6.35C16.2,4.9 14.21,4 12,4A8,8 0 0,0 4,12A8,8 0 0,0 12,20C15.73,20 18.84,17.45 19.73,14H17.65C16.83,16.33 14.61,18 12,18A6,6 0 0,1 6,12A6,6 0 0,1 12,6C13.66,6 15.14,6.69 16.22,7.78L13,11H20V4L17.65,6.35Z" />
+                    </svg>
+                    <span>重新一局</span>
+                </button>
+            </div>
+        </main>
+    </div>
+
+    <!-- WINNER / DRAW OVERLAY SCREEN -->
+    <div id="result-overlay" class="overlay">
+        <div class="overlay-card glass-panel animate-pop">
+            <h2 id="result-title" class="result-title">X 贏了！</h2>
+            <div class="result-symbol-container">
+                <!-- Large animated X or O SVG will be dynamically generated or revealed here -->
+                <div id="result-symbol-box" class="result-symbol-box"></div>
+            </div>
+            <p id="result-subtitle" class="result-subtitle">精彩的一局！</p>
+            <div class="overlay-buttons">
+                <button id="play-again-btn" class="primary-btn glow-btn-cyan">
+                    <span>再玩一局</span>
+                </button>
+                <button id="menu-quit-btn" class="secondary-btn">
+                    <span>回主選單</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
